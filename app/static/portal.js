@@ -109,7 +109,7 @@ function toggleEocAlarm() {
     btn.textContent = 'SOUND EOC ALARM';
     hdr.classList.remove('eoc-alarm-active');
     navState.textContent = 'STANDBY';
-    navState.style.color = '#4ade80';
+    navState.style.color = '#16a34a';
     showToast('EOC Alarm Silenced', 'Tactical war room alarm returned to standby.', true);
     return;
   }
@@ -119,7 +119,7 @@ function toggleEocAlarm() {
   btn.textContent = 'SILENCE EOC ALARM';
   hdr.classList.add('eoc-alarm-active');
   navState.textContent = 'ALARM ACTIVE';
-  navState.style.color = '#f87171';
+  navState.style.color = '#dc2626';
   showToast('EOC TACTICAL ALARM ACTIVE', 'Emergency Operations Center tactical klaxon triggered.');
 }
 
@@ -285,7 +285,7 @@ function renderDashboardOverview(d) {
       <td>${Math.round(a.blockage * 100)}%</td>
       <td>
         <b>${a.subscriber_count}</b> citizen(s)
-        ${a.subscribers_preview ? `<div style="font-size:10px; color:#94a3b8;">${esc(a.subscribers_preview)}</div>` : ''}
+        ${a.subscribers_preview ? `<div class="text-muted" style="font-size:11.5px;">${esc(a.subscribers_preview)}</div>` : ''}
       </td>
       <td>
         <button class="btn btn-sm btn-warn" onclick="quickAreaSoundAlert('${a.location_id}', '${esc(a.location_name)}', '${a.level}')">Sound Alert</button>
@@ -527,7 +527,7 @@ function renderEocCriticalList() {
         <div class="feed-body">Drain ${n.drain_capacity} mm/hr · Blockage ${Math.round(n.blockage * 100)}%</div>
       </div>
     `).join('')
-    : '<div style="font-size:12px; color:#94a3b8;">No Critical or High-risk junctions currently flagged.</div>';
+    : '<div class="text-muted" style="font-size:12.5px;">No Critical or High-risk junctions currently flagged.</div>';
 }
 
 /* ---------------- Safe Route ---------------- */
@@ -567,7 +567,7 @@ async function fetchRoute() {
   routeOut.innerHTML = `
     <div><b>Safe Route:</b> ${d.safe.length_km} km (${esc(d.safe.worst_level)}) &mdash; ${esc(d.safe.path.join(' -> '))}</div>
     <div style="margin-top:3px;"><b>Shortest Route:</b> ${d.shortest.length_km} km (${esc(d.shortest.worst_level)})</div>
-    <div style="color:#5eead4; margin-top:4px;">${esc(d.message)}</div>
+    <div class="text-accent" style="margin-top:4px;">${esc(d.message)}</div>
   `;
 }
 
@@ -591,14 +591,14 @@ function renderNewsList() {
       <div class="feed-card">
         <div class="feed-meta">
           <span class="tag tag-${esc(item.tag_color)}">${esc(item.category)}</span>
-          <span style="color:#94a3b8;">${esc(item.time)}</span>
+          <span class="text-muted">${esc(item.time)}</span>
         </div>
         <div class="feed-title">${esc(item.title)}</div>
         <div class="feed-body">${esc(item.summary)}</div>
         <div class="feed-foot">Source: ${esc(item.source)}</div>
       </div>
     `).join('')
-    : '<div style="font-size:12px; color:#94a3b8;">No bulletins in this category.</div>';
+    : '<div class="text-muted" style="font-size:12.5px;">No bulletins in this category.</div>';
 }
 
 function setNewsFilter(cat, el) {
@@ -616,7 +616,7 @@ async function refreshPortalFeed() {
     <div class="feed-card tone-${esc(u.tone)}">
       <div class="feed-meta">
         <span class="tag tag-${u.tone === 'critical' ? 'red' : u.tone === 'high' ? 'amber' : u.tone === 'teal' ? 'teal' : 'sky'}">${esc(u.badge)}</span>
-        <span style="color:#94a3b8;">${esc(u.time)}</span>
+        <span class="text-muted">${esc(u.time)}</span>
       </div>
       <div class="feed-title">${esc(u.title)}</div>
       <div class="feed-body">${esc(u.detail)}</div>
@@ -803,16 +803,16 @@ async function loadAdminConsole() {
   adminMetricsBox.innerHTML = `
     <div class="telemetry-list">
       <div class="telemetry-row"><span>ML Model</span><strong>${esc(m.model_name || 'Random Forest')}</strong></div>
-      <div class="telemetry-row"><span>ML Test Accuracy</span><strong style="color:#5eead4;">${((m.ml_accuracy || 0) * 100).toFixed(2)}%</strong></div>
-      <div class="telemetry-row"><span>Rule Baseline Accuracy</span><strong style="color:#fbbf24;">${((m.formula_accuracy || 0) * 100).toFixed(2)}%</strong></div>
+      <div class="telemetry-row"><span>ML Test Accuracy</span><strong class="text-accent">${((m.ml_accuracy || 0) * 100).toFixed(2)}%</strong></div>
+      <div class="telemetry-row"><span>Rule Baseline Accuracy</span><strong style="color:#d97706;">${((m.formula_accuracy || 0) * 100).toFixed(2)}%</strong></div>
       <div class="telemetry-row"><span>Total Reports / Drain Tasks</span><strong>${d.reports_count} / ${d.drain_tasks_count}</strong></div>
     </div>
   `;
   adminUsersCount.textContent = `${(d.users || []).length} Registered Users · ${(d.broadcasts || []).length} Broadcasts Logged`;
   adminUsersBody.innerHTML = (d.users || []).map((u) => `
     <tr>
-      <td><b>${esc(u.full_name)}</b><div style="font-size:10px; color:#94a3b8;">@${esc(u.username)}</div></td>
-      <td><div>${esc(u.mobile || 'N/A')}</div><div style="font-size:10px; color:#5eead4;">${esc(u.email || '')}</div></td>
+      <td><b>${esc(u.full_name)}</b><div class="text-muted" style="font-size:11.5px;">@${esc(u.username)}</div></td>
+      <td><div>${esc(u.mobile || 'N/A')}</div><div class="text-accent" style="font-size:11.5px;">${esc(u.email || '')}</div></td>
       <td style="max-width:190px; font-size:11px;">${esc(u.address || 'Bengaluru')}</td>
       <td>
         <select onchange="changeUserRole(${u.id}, this.value)" style="width:175px;">
@@ -863,7 +863,7 @@ function renderAuthUI() {
         <div class="user-avatar">${esc(initials)}</div>
         <div>
           <div style="font-weight:700; line-height:1.1;">${esc(currentUser.full_name)}</div>
-          <div style="font-size:10px; color:#5eead4;">${esc(currentUser.role)} · ${esc(homeName.split(' (')[0])}</div>
+          <div style="font-size:11.5px; color:#99f6e4;">${esc(currentUser.role)} · ${esc(homeName.split(' (')[0])}</div>
         </div>
       </div>
       <button class="btn btn-sm btn-danger" onclick="logoutUser()">Sign Out</button>
@@ -901,13 +901,13 @@ function renderUserAlerts() {
       <div class="alert-item ${a.is_read ? '' : 'unread'}">
         <div class="feed-meta">
           <span class="tag tag-${a.severity === 'Critical' ? 'red' : a.severity === 'High' ? 'amber' : a.severity === 'Medium' ? 'sky' : 'emerald'}">${esc(a.severity.toUpperCase())}</span>
-          <span style="color:#94a3b8;">${esc(a.created_at)}</span>
+          <span class="text-muted">${esc(a.created_at)}</span>
         </div>
         <div class="feed-title">${esc(a.location_name)}</div>
         <div class="feed-body">${esc(a.message)}</div>
       </div>
     `).join('')
-    : '<div style="font-size:12px; color:#94a3b8;">No alerts triggered yet for your watched junctions.</div>';
+    : '<div class="text-muted" style="font-size:12.5px;">No alerts triggered yet for your watched junctions.</div>';
 }
 
 async function loadSession() {
@@ -1093,12 +1093,12 @@ async function submitCitizenReport(e) {
   });
   const d = await res.json();
   if (!res.ok) {
-    reportMsg.style.color = '#fca5a5';
+    reportMsg.style.color = '#dc2626';
     reportMsg.textContent = d.error || 'Could not submit report.';
     return;
   }
   reportNote.value = '';
-  reportMsg.style.color = '#5eead4';
+  reportMsg.style.color = '#0f766e';
   reportMsg.textContent = 'Report published to Current Live Updates!';
   showToast('Incident Reported', 'Your field update is now live in Current Live Updates.', true);
   await refreshPortalFeed();
