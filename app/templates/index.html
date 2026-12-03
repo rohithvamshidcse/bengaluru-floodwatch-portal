@@ -70,20 +70,25 @@
         <span class="nav-item-left"><span class="nav-dot"></span><span>Dashboard Overview</span></span>
         <span class="role-pill pill-citizen">CITIZEN</span>
       </button>
-      <button class="nav-item" data-view="rainfall" onclick="switchView('rainfall')">
-        <span class="nav-item-left"><span class="nav-dot"></span><span>Rainfall Monitoring</span></span>
+      <button class="nav-item nav-rain" data-view="rainfall" onclick="switchView('rainfall')">
+        <span class="nav-item-left"><span class="nav-dot dot-sky"></span><span>Rainfall Monitoring</span></span>
+        <span class="role-pill pill-rain">RAIN</span>
       </button>
-      <button class="nav-item" data-view="floodmap" onclick="switchView('floodmap')">
-        <span class="nav-item-left"><span class="nav-dot"></span><span>Interactive Flood Map</span></span>
+      <button class="nav-item nav-map" data-view="floodmap" onclick="switchView('floodmap')">
+        <span class="nav-item-left"><span class="nav-dot dot-purple"></span><span>Interactive Flood Map</span></span>
+        <span class="role-pill pill-map">MAP</span>
       </button>
-      <button class="nav-item" data-view="streetrisk" onclick="switchView('streetrisk')">
-        <span class="nav-item-left"><span class="nav-dot"></span><span>Street Risk Analysis</span></span>
+      <button class="nav-item nav-street" data-view="streetrisk" onclick="switchView('streetrisk')">
+        <span class="nav-item-left"><span class="nav-dot dot-amber"></span><span>Street Risk Analysis</span></span>
+        <span class="role-pill pill-street">STREETS</span>
       </button>
-      <button class="nav-item" data-view="saferoute" onclick="switchView('saferoute')">
-        <span class="nav-item-left"><span class="nav-dot"></span><span>Safe Route</span></span>
+      <button class="nav-item nav-route" data-view="saferoute" onclick="switchView('saferoute')">
+        <span class="nav-item-left"><span class="nav-dot dot-green"></span><span>Safe Route</span></span>
+        <span class="role-pill pill-route">ROUTE</span>
       </button>
-      <button class="nav-item" data-view="drainage" onclick="switchView('drainage')">
-        <span class="nav-item-left"><span class="nav-dot"></span><span>Drainage Management</span></span>
+      <button class="nav-item nav-drain" data-view="drainage" onclick="switchView('drainage')">
+        <span class="nav-item-left"><span class="nav-dot dot-orange"></span><span>Drainage Management</span></span>
+        <span class="role-pill pill-drain">DRAINS</span>
       </button>
 
       <div class="nav-group-label" style="margin-top:10px;">Command &amp; Administration</div>
@@ -91,12 +96,12 @@
         <span class="nav-item-left"><span class="nav-dot dot-red"></span><span>EOC WAR ROOM</span></span>
         <span class="role-pill pill-eoc">EOC</span>
       </button>
-      <button class="nav-item nav-eoc" data-view="eoc_commander" onclick="switchView('eoc_commander')">
-        <span class="nav-item-left"><span class="nav-dot dot-amber"></span><span>EOC Commander</span></span>
-        <span class="role-pill pill-eoc">CMD</span>
+      <button class="nav-item nav-cmd" data-view="eoc_commander" onclick="switchView('eoc_commander')">
+        <span class="nav-item-left"><span class="nav-dot dot-rose"></span><span>EOC Commander</span></span>
+        <span class="role-pill pill-cmd">CMD</span>
       </button>
       <button class="nav-item nav-eng" data-view="ward_engineer" onclick="switchView('ward_engineer')">
-        <span class="nav-item-left"><span class="nav-dot dot-sky"></span><span>Ward Maintenance Engineer</span></span>
+        <span class="nav-item-left"><span class="nav-dot dot-cyan"></span><span>Ward Maintenance Engineer</span></span>
         <span class="role-pill pill-eng">ENG</span>
       </button>
       <button class="nav-item nav-admin" data-view="sys_admin" onclick="switchView('sys_admin')">
@@ -115,11 +120,11 @@
   <!-- CENTER STAGE: KPI Strip + Active Left-Menu View -->
   <main id="main-stage">
     <div id="kpi-strip">
-      <div class="kpi"><span class="kpi-label">Critical</span><span class="kpi-val kpi-crit" id="kpiCrit">-</span></div>
-      <div class="kpi"><span class="kpi-label">High Risk</span><span class="kpi-val kpi-high" id="kpiHigh">-</span></div>
-      <div class="kpi"><span class="kpi-label">Medium</span><span class="kpi-val kpi-med" id="kpiMed">-</span></div>
-      <div class="kpi"><span class="kpi-label">Low Risk</span><span class="kpi-val kpi-low" id="kpiLow">-</span></div>
-      <div class="kpi"><span class="kpi-label">City Avg Prob</span><span class="kpi-val text-accent" id="kpiAvg">-</span></div>
+      <div class="kpi kpi-c"><span class="kpi-label">Critical</span><span class="kpi-val kpi-crit" id="kpiCrit">-</span></div>
+      <div class="kpi kpi-h"><span class="kpi-label">High Risk</span><span class="kpi-val kpi-high" id="kpiHigh">-</span></div>
+      <div class="kpi kpi-m"><span class="kpi-label">Medium</span><span class="kpi-val kpi-med" id="kpiMed">-</span></div>
+      <div class="kpi kpi-l"><span class="kpi-label">Low Risk</span><span class="kpi-val kpi-low" id="kpiLow">-</span></div>
+      <div class="kpi kpi-p"><span class="kpi-label">City Avg Prob</span><span class="kpi-val" style="color:#4f46e5;" id="kpiAvg">-</span></div>
     </div>
 
     <!-- Single Shared Leaflet Map Wrapper (attached only in Interactive Flood Map & Safe Route views) -->
@@ -142,11 +147,11 @@
       <div class="citizen-banner">
         <div>
           <h2>Citizen Flood Command &amp; Area Alert Overview</h2>
-          <div class="text-muted" style="font-size:12.5px; margin-top:2px;">
+          <div class="citizen-sub">
             Real-time street monitoring, peak rainfall indicators, drain blockage overview, and citizen sound-alert dispatch.
           </div>
         </div>
-        <span class="role-pill pill-citizen" style="font-size:11.5px; padding:5px 10px;">CITIZEN ALERT NETWORK</span>
+        <span class="role-pill" style="background:rgba(255,255,255,0.22); color:#ffffff; border:1px solid rgba(255,255,255,0.45); font-size:11.5px; padding:6px 12px;">CITIZEN ALERT NETWORK</span>
       </div>
 
       <!-- 4 Separate Operational Blocks -->
@@ -175,7 +180,7 @@
 
       <div class="stage-grid-2">
         <!-- Citizen Area Alert & Sound Alert Dispatcher -->
-        <div class="card">
+        <div class="card card-rose">
           <h3>Send Citizen Area Alert &amp; Sound Alarm</h3>
           <form onsubmit="sendAreaCitizenAlert(event)">
             <div style="display:grid; grid-template-columns:1fr 140px; gap:8px; margin-bottom:7px;">
@@ -200,7 +205,7 @@
         </div>
 
         <!-- 0-3h Forecast & Quick Presets -->
-        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="card card-blue" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
             <h3>0&ndash;3h Flood Escalation Forecast</h3>
             <div class="tl-grid" id="timelineGrid"></div>
@@ -217,8 +222,8 @@
       </div>
 
       <!-- Active Flood Alerts Allocated to Citizens by Location -->
-      <div class="card" style="flex:1; min-height:220px; display:flex; flex-direction:column; padding:0; overflow:hidden;">
-        <div style="padding:11px 13px; border-bottom:1px solid #cbd5e1; background:#f8fafc; display:flex; justify-content:space-between; align-items:center;">
+      <div class="card card-teal" style="flex:1; min-height:220px; display:flex; flex-direction:column; padding:0; overflow:hidden;">
+        <div style="padding:11px 13px; border-bottom:1px solid #99f6e4; background:linear-gradient(90deg, #f0fdfa 0%, #eff6ff 100%); display:flex; justify-content:space-between; align-items:center;">
           <h3 style="margin:0;">Active Flood Alerts Allocated to Citizens (By Location)</h3>
           <button class="btn btn-sm" onclick="switchView('floodmap')">Open Interactive Map &rarr;</button>
         </div>
@@ -472,9 +477,9 @@
       <div class="eng-banner">
         <div>
           <h2>Ward Maintenance Engineer Console</h2>
-          <div class="text-muted" style="font-size:13px; margin-top:2px;">Respond to citizen waterlogging reports and update storm-drain clearance tickets.</div>
+          <div style="font-size:13px; color:#e0f2fe; margin-top:2px;">Respond to citizen waterlogging reports and update storm-drain clearance tickets.</div>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="loadEngineerConsole()">Refresh Work Orders</button>
+        <button class="btn btn-sm" style="background:#ffffff; color:#0369a1; border-color:#bae6fd;" onclick="loadEngineerConsole()">Refresh Work Orders</button>
       </div>
       <div class="stage-grid-2" style="flex:1; min-height:0;">
         <div class="card" style="overflow:auto; border-top:3px solid #0284c7;">
