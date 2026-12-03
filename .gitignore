@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.db
+portal_secret.key
+app/model/*.joblib
+presentations/
+docs/
+diagrams/cbit_logo.png
+diagrams/vtu_logo.png
+diagrams/synopsis_arch_block.png
+.venv/
+venv/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bengaluru Flood Watch Portal — Urban Flood Nowcasting &amp; EOC Command</title>
+<link rel="stylesheet" href="/static/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Bengaluru Flood Watch Portal</h1>
+      <div class="brand-sub">Civic Flood Nowcasting, Citizen Alert &amp; EOC Command · {{ model_name }}</div>
+    </div>
+  </div>
+
+  <div class="top-center">
+    <span class="live-pill"><span class="pulse-dot"></span> TELEMETRY LIVE</span>
+    <span class="clock-chip" id="liveClock">--:--:--</span>
+  </div>
+
+  <div class="top-actions">
+    <button id="soundToggleBtn" class="btn btn-sm" onclick="toggleSoundAlerts()" title="Toggle Subscriber Sound Alerts">Sound Alerts: ON</button>
+    <button class="btn btn-sm btn-warn" onclick="playSoundAlarm('siren')" title="Test Emergency Sound Alarm">Test Sound Alarm</button>
+    <button class="btn btn-sm" onclick="switchRightTab('alerts')">
+      Alerts <span id="bellBadge" class="badge-count" style="display:none;">0</span>
+    </button>
+    <div id="authHeaderArea" style="display:flex; align-items:center; gap:8px;">
+      <a href="/login" class="btn btn-primary" style="text-decoration:none;">Sign In / Register</a>
+    </div>
+  </div>
+</header>
+
+<!-- Mass Cell Broadcast / Area Citizen Sound Alert Banner -->
+<div id="cellBroadcastBanner" class="cb-banner" style="display:none;">
+  <div class="cb-inner">
+    <div class="cb-badge" id="cbBadge">MASS CELL BROADCAST · EMERGENCY ALERT</div>
+    <div class="cb-content">
+      <strong id="cbTitle">Emergency Flood Warning</strong>
+      <span id="cbMsg"></span>
+    </div>
+    <div class="cb-actions">
+      <button class="btn btn-sm" onclick="acknowledgeCellBroadcast()">Acknowledge &amp; Silence</button>
+    </div>
+  </div>
+</div>
+
+<div id="ticker-bar">
+  <div class="ticker-label">LIVE BULLETIN</div>
+  <div class="ticker-track">
+    <div class="ticker-inner" id="tickerInner">Loading live Bengaluru telemetry and flood bulletins...</div>
+  </div>
+</div>
+
+<div id="workspace">
+  <!-- LEFT NAVIGATION MENU (Every Menu Left-Aligned & Justified) -->
+  <aside id="left-nav">
+    <div class="nav-group-label">Monitoring &amp; Citizen Tools</div>
+    <nav class="nav-menu" aria-label="Portal Navigation">
+      <button class="nav-item active" data-view="overview" onclick="switchView('overview')">
+        <span class="nav-dot"></span><span>Dashboard Overview</span>
+      </button>
+      <button class="nav-item" data-view="rainfall" onclick="switchView('rainfall')">
+        <span class="nav-dot"></span><span>Rainfall Monitoring</span>
+      </button>
+      <button class="nav-item" data-view="floodmap" onclick="switchView('floodmap')">
+        <span class="nav-dot"></span><span>Interactive Flood Map</span>
+      </button>
+      <button class="nav-item" data-view="streetrisk" onclick="switchView('streetrisk')">
+        <span class="nav-dot"></span><span>Street Risk Analysis</span>
+      </button>
+      <button class="nav-item" data-view="saferoute" onclick="switchView('saferoute')">
+        <span class="nav-dot"></span><span>Safe Route</span>
+      </button>
+      <button class="nav-item" data-view="drainage" onclick="switchView('drainage')">
+        <span class="nav-dot"></span><span>Drainage Management</span>
+      </button>
+
+      <div class="nav-group-label" style="margin-top:10px;">Command &amp; Administration</div>
+      <button class="nav-item nav-eoc" data-view="eoc_warroom" onclick="switchView('eoc_warroom')">
+        <span class="nav-dot dot-red"></span><span>EOC WAR ROOM</span>
+      </button>
+      <button class="nav-item" data-view="eoc_commander" onclick="switchView('eoc_commander')">
+        <span class="nav-dot dot-amber"></span><span>EOC Commander</span>
+      </button>
+      <button class="nav-item" data-view="ward_engineer" onclick="switchView('ward_engineer')">
+        <span class="nav-dot dot-sky"></span><span>Ward Maintenance Engineer</span>
+      </button>
+      <button class="nav-item" data-view="sys_admin" onclick="switchView('sys_admin')">
+        <span class="nav-dot dot-indigo"></span><span>System Admin</span>
+      </button>
+    </nav>
+
+    <div class="nav-footer-card">
+      <div class="nav-footer-row"><span>Engine</span><strong id="navEngineBadge">ML Random Forest</strong></div>
+      <div class="nav-footer-row"><span>Rain / Horizon</span><strong id="navRainBadge">40 mm/hr · Now</strong></div>
+      <div class="nav-footer-row"><span>EOC Alarm</span><strong id="navEocState" style="color:#4ade80;">STANDBY</strong></div>
+    </div>
+  </aside>
+
+  <!-- CENTER STAGE: KPI Strip + Active Left-Menu View -->
+  <main id="main-stage">
+    <div id="kpi-strip">
+      <div class="kpi"><span class="kpi-label">Critical</span><span class="kpi-val kpi-crit" id="kpiCrit">-</span></div>
+      <div class="kpi"><span class="kpi-label">High Risk</span><span class="kpi-val kpi-high" id="kpiHigh">-</span></div>
+      <div class="kpi"><span class="kpi-label">Medium</span><span class="kpi-val kpi-med" id="kpiMed">-</span></div>
+      <div class="kpi"><span class="kpi-label">Low Risk</span><span class="kpi-val kpi-low" id="kpiLow">-</span></div>
+      <div class="kpi"><span class="kpi-label">City Avg Prob</span><span class="kpi-val" style="color:#5eead4;" id="kpiAvg">-</span></div>
+    </div>
+
+    <!-- Single Shared Leaflet Map Wrapper (only attached in Interactive Flood Map & Safe Route views) -->
+    <div id="sharedMapStorage" style="display:none;">
+      <div id="mapWrap">
+        <div id="map"></div>
+        <div class="map-legend">
+          <div class="leg-item"><span class="leg-dot" style="background:#16a34a;"></span>Low</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#eab308;"></span>Medium</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#ea580c;"></span>High</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#dc2626;"></span>Critical</div>
+          <div class="leg-item"><span class="leg-dot" style="background:transparent; border:2px solid #38bdf8;"></span>Watched</div>
+          <div class="leg-item"><span style="display:inline-block; width:14px; height:3px; background:#14b8a6;"></span>Safe Route</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. DASHBOARD OVERVIEW (Normal Command Dashboard — NO Map, 4 Separate Blocks + Citizen Alert Allocation & Sound Alert Sender) -->
+    <section id="view-overview" class="view-section active">
+      <!-- 4 Separate Operational Blocks -->
+      <div class="dash-blocks-4">
+        <div class="dash-block block-teal" onclick="switchView('streetrisk')">
+          <div class="dash-block-lbl">Monitored Streets</div>
+          <div class="dash-block-val" id="blkStreetsVal">40</div>
+          <div class="dash-block-sub" id="blkStreetsSub">Loading street telemetry...</div>
+        </div>
+        <div class="dash-block block-sky" onclick="switchView('rainfall')">
+          <div class="dash-block-lbl">Peak Rainfalls</div>
+          <div class="dash-block-val" id="blkRainVal">40 mm/hr</div>
+          <div class="dash-block-sub" id="blkRainSub">Trend: Increasing · 24h: 45mm</div>
+        </div>
+        <div class="dash-block block-red" onclick="switchView('floodmap')">
+          <div class="dash-block-lbl">High Risk Zones</div>
+          <div class="dash-block-val" id="blkHighRiskVal">-</div>
+          <div class="dash-block-sub" id="blkHighRiskSub">Critical &amp; High alert corridors</div>
+        </div>
+        <div class="dash-block block-amber" onclick="switchView('drainage')">
+          <div class="dash-block-lbl">Blocked Drains</div>
+          <div class="dash-block-val" id="blkBlockedVal">-</div>
+          <div class="dash-block-sub" id="blkBlockedSub">Drains &ge;22% silt blockage</div>
+        </div>
+      </div>
+
+      <div class="stage-grid-2">
+        <!-- Citizen Area Alert & Sound Alert Dispatcher -->
+        <div class="card">
+          <h3>Send Citizen Area Alert &amp; Sound Alarm</h3>
+          <form onsubmit="sendAreaCitizenAlert(event)">
+            <div style="display:grid; grid-template-columns:1fr 130px; gap:6px; margin-bottom:6px;">
+              <select id="areaAlertLocSel"></select>
+              <select id="areaAlertSevSel">
+                <option value="Critical">Critical Siren</option>
+                <option value="High" selected>High Alert</option>
+                <option value="Medium">Advisory Chime</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <input type="text" id="areaAlertTitle" placeholder="Alert headline (e.g., Waterlogging Warning at Underpass)">
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <textarea id="areaAlertMsg" placeholder="Message sent to citizens &amp; subscribers in this area with sound alert..." style="min-height:50px;" required></textarea>
+            </div>
+            <div class="row">
+              <button type="submit" class="btn btn-danger" style="flex:1; justify-content:center;">Send Message &amp; Sound Alert to Area</button>
+              <button type="button" class="btn btn-sm" onclick="playSoundAlarm('chime')">Chime</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 0-3h Forecast & Quick Presets -->
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3>0&ndash;3h Flood Escalation Forecast</h3>
+            <div class="tl-grid" id="timelineGrid"></div>
+          </div>
+          <div style="margin-top:8px;">
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:5px;">Rainfall Scenario Presets:</div>
+            <div class="preset-row" style="margin-top:0;">
+              <button class="preset-pill" onclick="applyPreset('moderate')">Moderate (25mm)</button>
+              <button class="preset-pill" onclick="applyPreset('heavy')">Heavy Spell (65mm)</button>
+              <button class="preset-pill" onclick="applyPreset('extreme')">Cloudburst (130mm)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Flood Alerts Allocated to Citizens by Location -->
+      <div class="card" style="flex:1; min-height:220px; display:flex; flex-direction:column; padding:0; overflow:hidden;">
+        <div style="padding:10px 12px; border-bottom:1px solid #1e3a66; display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">Active Flood Alerts Allocated to Citizens (By Location)</h3>
+          <button class="btn btn-sm" onclick="switchView('floodmap')">Open Interactive Map &rarr;</button>
+        </div>
+        <div style="flex:1; overflow:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Location / Area</th>
+                <th>Active Flood Alert</th>
+                <th>Flood Prob</th>
+                <th>Drain Blockage</th>
+                <th>Allocated Citizens</th>
+                <th>Quick Sound Alert</th>
+              </tr>
+            </thead>
+            <tbody id="citizenAllocationsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. RAINFALL MONITORING -->
+    <section id="view-rainfall" class="view-section">
+      <div class="stage-grid-2">
+        <div class="card">
+          <h3>Prediction Engine &amp; Model Selector</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="btnMl" class="seg-btn active" onclick="setEngine('ml')">ML (Random Forest)</button>
+            <button id="btnFormula" class="seg-btn" onclick="setEngine('formula')">Rule Baseline</button>
+          </div>
+          <label class="ctrl-lbl">Current Rain Intensity <span id="vRain">40 mm/hr</span></label>
+          <input type="range" id="rain" min="0" max="180" value="40" oninput="vRain.textContent=this.value+' mm/hr'; refresh()">
+
+          <label class="ctrl-lbl" style="margin-top:10px;">Rainfall Trend</label>
+          <select id="trend" onchange="refresh()">
+            <option value="steady">Steady</option>
+            <option value="increasing" selected>Increasing</option>
+            <option value="decreasing">Decreasing</option>
+          </select>
+
+          <label class="ctrl-lbl" style="margin-top:10px;">Past 24h Cumulative Rain <span id="vRain24">45 mm</span></label>
+          <input type="range" id="rain24" min="0" max="250" value="45" oninput="vRain24.textContent=this.value+' mm'; refresh()">
+
+          <label class="ctrl-lbl" style="margin-top:10px;">Nowcast Lead Time</label>
+          <div class="row" id="leadRow">
+            <button class="seg-btn active" onclick="setLead(0, this)">Now</button>
+            <button class="seg-btn" onclick="setLead(1, this)">+1h</button>
+            <button class="seg-btn" onclick="setLead(2, this)">+2h</button>
+            <button class="seg-btn" onclick="setLead(3, this)">+3h</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Catchment Runoff &amp; Gauge Telemetry</h3>
+          <div id="rainTelemetrySummary" class="telemetry-list"></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1; overflow-y:auto;">
+        <h3>Highest Flood Probability Corridors Under Current Rainfall</h3>
+        <div id="rainHotspotTable"></div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE FLOOD MAP (SEPARATE FULL MAP VIEW) -->
+    <section id="view-floodmap" class="view-section">
+      <div class="card" style="padding:8px 11px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div class="filter-pills" style="margin:0;">
+            <button class="filter-pill active" onclick="setMapRiskFilter('ALL', this)">All 40 Junctions</button>
+            <button class="filter-pill" onclick="setMapRiskFilter('Critical', this)">Critical</button>
+            <button class="filter-pill" onclick="setMapRiskFilter('High', this)">High</button>
+            <button class="filter-pill" onclick="setMapRiskFilter('Medium', this)">Medium</button>
+            <button class="filter-pill" onclick="setMapRiskFilter('Low', this)">Low</button>
+            <button class="filter-pill" onclick="setMapRiskFilter('WATCHED', this)">Watched Only</button>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="mapFocusSel" onchange="focusJunctionOnMap(this.value)" style="width:210px;"></select>
+          </div>
+        </div>
+      </div>
+      <div id="map-slot-floodmap" class="map-slot" style="flex:1; min-height:380px;"></div>
+    </section>
+
+    <!-- 4. STREET RISK ANALYSIS -->
+    <section id="view-streetrisk" class="view-section">
+      <div class="card" style="padding:10px 12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <h3 style="margin:0;">Street &amp; Junction Flood Risk Analysis (40 Corridors)</h3>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="streetSearch" placeholder="Search street / junction..." oninput="renderStreetTable()" style="width:200px;">
+            <select id="streetRiskFilter" onchange="renderStreetTable()" style="width:140px;">
+              <option value="ALL">All Risks</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="flex:1; overflow:auto; padding:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Junction / Corridor</th>
+              <th>Risk</th>
+              <th>Flood Prob</th>
+              <th>Elevation</th>
+              <th>Drain Cap</th>
+              <th>Blockage</th>
+              <th>Impervious</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="streetRiskBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. SAFE ROUTE -->
+    <section id="view-saferoute" class="view-section">
+      <div class="card">
+        <h3>Dijkstra Flood-Aware Safe Route Planner</h3>
+        <div class="stage-grid-3" style="margin-bottom:8px;">
+          <select id="routeStartSel" onchange="onRouteDropdownChange()"></select>
+          <select id="routeEndSel" onchange="onRouteDropdownChange()"></select>
+          <button class="btn btn-primary" style="justify-content:center;" onclick="clearRoute()">Clear Route</button>
+        </div>
+        <div id="routeOut" style="font-size:12px; color:#cbd5e1; line-height:1.45;">
+          Pick Origin and Destination above or click any 2 junctions on the map.
+        </div>
+      </div>
+      <div id="map-slot-saferoute" class="map-slot" style="flex:1; min-height:320px;"></div>
+    </section>
+
+    <!-- 6. DRAINAGE MANAGEMENT -->
+    <section id="view-drainage" class="view-section">
+      <div class="stage-grid-2">
+        <div class="card">
+          <h3>Storm Drain Blockage Simulator</h3>
+          <label class="ctrl-lbl">Citywide Extra Drain Blockage <span id="vBlock">0%</span></label>
+          <input type="range" id="block" min="0" max="0.5" step="0.05" value="0" oninput="vBlock.textContent=Math.round(this.value*100)+'%'; refresh()">
+          <p style="font-size:11px; color:#94a3b8; margin:8px 0 0;">
+            Simulates silt/debris accumulation across storm-water drains and immediately recalculates flood risk across all 40 locations.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Dispatch New Desilting / Sump Task</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+            <select id="drainLocSel"></select>
+            <input type="text" id="drainCrewInput" placeholder="Crew name (e.g. East Jetting Unit)" value="Rapid Desilting Squad">
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="drainIssueInput" placeholder="Drainage issue / silt bottleneck note...">
+            <button class="btn btn-primary" onclick="createDrainTask()">Dispatch</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="flex:1; overflow:auto;">
+        <h3>Active Drainage Maintenance &amp; Bottleneck Queue</h3>
+        <div id="drainTasksList" class="feed-list"></div>
+      </div>
+    </section>
+
+    <!-- 7. EOC WAR ROOM (TACTICAL OPERATIONS ROOM WITH SOUND EOC ALARM) -->
+    <section id="view-eoc_warroom" class="view-section">
+      <div id="eocStrobePanel" class="eoc-tactical-header">
+        <div>
+          <div class="eoc-tag">EOC TACTICAL WAR ROOM · BENGALURU COMMAND</div>
+          <h2 style="margin:4px 0 2px; font-size:18px; color:#fff;">Emergency Operations Center — Live Tactical Room</h2>
+          <div style="font-size:12px; color:#cbd5e1;" id="eocWarSummary">Monitoring 40 junctions and citizen alert channels.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="eocAlarmBtn" class="btn btn-eoc-alarm" onclick="toggleEocAlarm()">SOUND EOC ALARM</button>
+          <button class="btn btn-primary" onclick="switchView('eoc_commander')">Launch Mass Cell Broadcast</button>
+        </div>
+      </div>
+
+      <div class="stage-grid-2">
+        <div class="card">
+          <h3>Tactical Escalation &amp; Sound Controls</h3>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="btn btn-danger" style="justify-content:center;" onclick="playSoundAlarm('eoc_once')">Trigger Tactical Klaxon Pulse</button>
+            <button class="btn btn-warn" style="justify-content:center;" onclick="playSoundAlarm('siren')">Test Citizen Emergency Siren</button>
+            <button class="btn" style="justify-content:center;" onclick="stopAllAlarms()">Silence All Active Alarms</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Critical Underpass &amp; Lake Valley Watch</h3>
+          <div id="eocCriticalList" class="feed-list"></div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1; overflow:auto;">
+        <h3>Recent Mass Cell Broadcasts &amp; EOC Directives</h3>
+        <div id="eocBroadcastHistory" class="feed-list"></div>
+      </div>
+    </section>
+
+    <!-- 8. EOC COMMANDER -->
+    <section id="view-eoc_commander" class="view-section">
+      <div class="card">
+        <h3>EOC Commander — Mass Cell Broadcast Console</h3>
+        <form onsubmit="submitMassBroadcast(event)">
+          <div class="stage-grid-3" style="margin-bottom:8px;">
+            <div class="form-group" style="margin:0;">
+              <label>Target Zone</label>
+              <select id="bcastZone">
+                <option value="All Bengaluru Zones">All Bengaluru Zones</option>
+                <option value="ORR / Bellandur / Marathahalli">ORR / Bellandur / Marathahalli</option>
+                <option value="Silk Board / Madiwala / HSR">Silk Board / Madiwala / HSR</option>
+                <option value="KR Circle / Majestic / Central">KR Circle / Majestic / Central</option>
+                <option value="Hebbal / Nagawara / Yelahanka">Hebbal / Nagawara / Yelahanka</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Alert Severity</label>
+              <select id="bcastSeverity">
+                <option value="Critical" selected>Critical Emergency</option>
+                <option value="High">High Warning</option>
+                <option value="Medium">Advisory</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Alert Audio</label>
+              <select id="bcastSound">
+                <option value="1" selected>Sound Mass Broadcast Alarm</option>
+                <option value="0">Silent Notification Only</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Broadcast Title</label>
+            <input type="text" id="bcastTitle" placeholder="e.g. Flash Flood Red Alert: Avoid KR Circle &amp; Bellandur Underpasses" required>
+          </div>
+          <div class="form-group">
+            <label>Emergency Directive Message (Delivered to All Subscribers)</label>
+            <textarea id="bcastMessage" placeholder="Enter actionable safety instructions for Bengaluru subscribers..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center;">TRANSMIT MASS CELL BROADCAST TO ALL SUBSCRIBERS</button>
+        </form>
+      </div>
+      <div class="card" style="flex:1; overflow:auto;">
+        <h3>Broadcast Transmission Log</h3>
+        <div id="cmdBroadcastList" class="feed-list"></div>
+      </div>
+    </section>
+
+    <!-- 9. WARD MAINTENANCE ENGINEER -->
+    <section id="view-ward_engineer" class="view-section">
+      <div class="card" style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <h3 style="margin-bottom:2px;">Ward Maintenance Engineer Console</h3>
+          <div style="font-size:12px; color:#cbd5e1;">Respond to citizen waterlogging reports and update storm-drain clearance tickets.</div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="loadEngineerConsole()">Refresh Work Orders</button>
+      </div>
+      <div class="stage-grid-2" style="flex:1; min-height:0;">
+        <div class="card" style="overflow:auto;">
+          <h3>Citizen Incident Queue</h3>
+          <div id="engReportsList" class="feed-list"></div>
+        </div>
+        <div class="card" style="overflow:auto;">
+          <h3>Drainage Squad Work Orders</h3>
+          <div id="engDrainList" class="feed-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. SYSTEM ADMIN -->
+    <section id="view-sys_admin" class="view-section">
+      <div class="stage-grid-2">
+        <div class="card">
+          <h3>System Health &amp; ML Model Metrics</h3>
+          <div id="adminMetricsBox">Loading metrics...</div>
+        </div>
+        <div class="card">
+          <h3>Registered Portal Users &amp; Roles</h3>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Manage subscriber, EOC Commander, Ward Engineer, and Admin roles.</div>
+          <div id="adminUsersCount" style="font-size:13px; font-weight:700; color:#5eead4;"></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1; overflow:auto; padding:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Mobile / Gmail</th>
+              <th>Address</th>
+              <th>Role</th>
+              <th>Watchlist</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT COLUMN: Separate Portal Column for Current Live Updates, Current News & User Alerts -->
+  <aside id="right-col" class="sidebar-col">
+    <div class="col-tabs">
+      <button class="col-tab active" data-tab="feed" onclick="switchRightTab('feed')">Live Updates &amp; News</button>
+      <button class="col-tab" data-tab="alerts" onclick="switchRightTab('alerts')">
+        My Alerts <span id="tabAlertBadge" class="badge-count" style="display:none;">0</span>
+      </button>
+      <button class="col-tab" data-tab="report" onclick="switchRightTab('report')">Report</button>
+    </div>
+
+    <!-- TAB 1: Current Live Updates + Current News -->
+    <div id="pane-feed" class="tab-pane active">
+      <div>
+        <div class="feed-section-hdr">
+          <h4><span class="pulse-dot"></span> Current Live Updates</h4>
+          <span id="feedUpdatedAt" style="font-size:10px; color:#94a3b8;">Updating...</span>
+        </div>
+        <div class="feed-list" id="liveUpdatesList"></div>
+      </div>
+
+      <div style="border-top:1px solid #1e3a66; padding-top:10px;">
+        <div class="feed-section-hdr">
+          <h4>Current News &amp; Civic Advisories</h4>
+          <button class="btn btn-sm" onclick="refreshPortalFeed()">Refresh</button>
+        </div>
+        <div class="filter-pills">
+          <button class="filter-pill active" onclick="setNewsFilter('ALL', this)">All</button>
+          <button class="filter-pill" onclick="setNewsFilter('WEATHER', this)">Weather</button>
+          <button class="filter-pill" onclick="setNewsFilter('BBMP', this)">BBMP</button>
+          <button class="filter-pill" onclick="setNewsFilter('TRAFFIC', this)">Traffic</button>
+          <button class="filter-pill" onclick="setNewsFilter('HYDROLOGY', this)">Hydrology</button>
+        </div>
+        <div class="feed-list" id="newsFeedList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Personalized User Alerts & Sound Preferences -->
+    <div id="pane-alerts" class="tab-pane">
+      <div id="alertsGuestBox" class="card">
+        <h3>Citizen Alert &amp; Sound Subscriptions</h3>
+        <p style="font-size:12px; color:#cbd5e1; line-height:1.45; margin:0 0 10px;">
+          Sign up with your Mobile Number, Gmail, Name, Address, and Password to receive Sound Alerts, Emergency Alarms, and Mass Cell Broadcasts.
+        </p>
+        <div class="row" style="margin-bottom:6px;">
+          <a href="/login" class="btn btn-primary" style="flex:1; justify-content:center; text-decoration:none;">Sign Up / Login</a>
+          <button class="btn" style="flex:1; justify-content:center;" onclick="openAuthModal('login')">Quick Sign In</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="demoLogin('citizen_blr')">Demo Citizen</button>
+          <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="demoLogin('eoc_commander')">Demo EOC</button>
+        </div>
+      </div>
+
+      <div id="alertsUserBox" style="display:none; flex-direction:column; gap:10px;">
+        <div class="card">
+          <h3>Subscriber Alert &amp; Sound Preferences</h3>
+          <div id="userProfileSummary" style="font-size:11px; color:#94a3b8; margin-bottom:8px;"></div>
+          <label class="ctrl-lbl">Home Zone</label>
+          <select id="prefHomeLoc" style="margin-bottom:8px;"></select>
+          <label class="ctrl-lbl">Minimum Alert Severity</label>
+          <select id="prefMinLevel" style="margin-bottom:8px;">
+            <option value="Medium">Medium, High &amp; Critical</option>
+            <option value="High">High &amp; Critical Only</option>
+            <option value="Critical">Critical Emergencies Only</option>
+          </select>
+          <div class="row" style="margin-bottom:8px;">
+            <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="saveAlertPrefs()">Save Preferences</button>
+            <button class="btn btn-warn" style="flex:1; justify-content:center;" onclick="playSoundAlarm('siren')">Test Alarm</button>
+          </div>
+          <div style="font-size:11px; color:#94a3b8;">Watched Junctions (click any map marker to toggle):</div>
+          <div class="watch-chips" id="watchChips"></div>
+        </div>
+
+        <div class="feed-section-hdr">
+          <h4>Your Alert Inbox</h4>
+          <button class="btn btn-sm" onclick="markAllAlertsRead()">Mark All Read</button>
+        </div>
+        <div class="feed-list" id="userAlertsList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Citizen Field Reporting -->
+    <div id="pane-report" class="tab-pane">
+      <div id="reportGuestHint" class="card">
+        <h3>Citizen Field Reporting</h3>
+        <p style="font-size:12px; color:#cbd5e1; line-height:1.45; margin:0 0 10px;">
+          Sign in with your Mobile Number or Gmail to report real-time waterlogging, blocked storm drains, or traffic diversions into Current Live Updates.
+        </p>
+        <div class="row">
+          <a href="/login" class="btn btn-primary" style="flex:1; justify-content:center; text-decoration:none;">Sign In</a>
+          <button class="btn" style="flex:1; justify-content:center;" onclick="demoLogin('ward_engineer')">Demo Engineer (Rohith)</button>
+        </div>
+      </div>
+
+      <form id="reportForm" class="card" style="display:none;" onsubmit="submitCitizenReport(event)">
+        <h3>Publish Live Field Update</h3>
+        <div class="form-group">
+          <label>Junction / Locality</label>
+          <select id="reportLocSel"></select>
+        </div>
+        <div class="form-group">
+          <label>Incident Type</label>
+          <select id="reportCatSel">
+            <option value="Waterlogging">Road Waterlogging</option>
+            <option value="Blocked Drain">Blocked Storm Drain</option>
+            <option value="Traffic Diversion">Underpass / Traffic Diversion</option>
+            <option value="Cleared">Drain Cleared / Normal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Observed Severity</label>
+          <select id="reportSevSel">
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High" selected>High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Observation Note</label>
+          <textarea id="reportNote" placeholder="e.g., Knee-deep water near service lane; vehicles diverted." required></textarea>
+        </div>
+        <div id="reportMsg" style="font-size:12px; margin-bottom:8px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Publish to Live Updates</button>
+      </form>
+    </div>
+  </aside>
+</div>
+
+<!-- Quick Password Auth Modal (mirrors /login) -->
+<div id="authModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h2>Mobile / Gmail &amp; Password Sign In</h2>
+      <button class="btn btn-sm" onclick="closeAuthModal()">Close</button>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <button id="tabLoginBtn" class="seg-btn active" onclick="switchAuthTab('login')">Sign In</button>
+      <button id="tabRegBtn" class="seg-btn" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+    <div id="authErr" class="form-err"></div>
+
+    <div id="loginFormBox">
+      <form onsubmit="modalSubmitLogin(event)">
+        <div class="form-group">
+          <label>Mobile Number, Gmail, or Username</label>
+          <input type="text" id="modalLoginId" placeholder="e.g. 9876543210 or name@gmail.com" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="modalLoginPass" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Sign In to Portal</button>
+      </form>
+      <div style="border-top:1px solid #1e3a66; margin-top:12px; padding-top:10px;">
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Quick Demo Role Sign-In:</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button class="btn btn-sm" style="justify-content:center;" onclick="demoLogin('citizen_blr')">Citizen (Aarav)</button>
+          <button class="btn btn-sm" style="justify-content:center;" onclick="demoLogin('eoc_commander')">EOC Commander</button>
+          <button class="btn btn-sm" style="justify-content:center;" onclick="demoLogin('ward_engineer')">Ward Engineer (Rohith)</button>
+          <button class="btn btn-sm" style="justify-content:center;" onclick="demoLogin('sys_admin')">System Admin</button>
+        </div>
+        <a href="/login" style="display:block; text-align:center; margin-top:10px; font-size:12px; color:#5eead4;">Open Full Login &amp; Registration Page &rarr;</a>
+      </div>
+    </div>
+
+    <div id="registerFormBox" style="display:none;">
+      <form onsubmit="modalSubmitRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regFullName" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label>10-Digit Mobile Number</label>
+          <input type="text" id="regMobileNum" placeholder="e.g. 9845098765" required>
+        </div>
+        <div class="form-group">
+          <label>Gmail / Email Address</label>
+          <input type="email" id="regGmail" placeholder="e.g. yourname@gmail.com" style="width:100%; background:#08152b; color:#f8fafc; border:1px solid #2b4878; border-radius:6px; padding:6px 8px; font:inherit; font-size:12px;" required>
+        </div>
+        <div class="form-group">
+          <label>Residential / Work Address</label>
+          <input type="text" id="regAddr" placeholder="Flat/House, Street, Bengaluru" required>
+        </div>
+        <div class="form-group">
+          <label>Home Zone (for Sound &amp; Flood Alerts)</label>
+          <select id="regHomeLoc"></select>
+        </div>
+        <div class="form-group">
+          <label>Alert Threshold</label>
+          <select id="regMinLevel">
+            <option value="Medium">Medium, High &amp; Critical</option>
+            <option value="High" selected>High &amp; Critical Only</option>
+            <option value="Critical">Critical Emergencies Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPwd" placeholder="Min 4 characters" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Create Account &amp; Subscribe</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast-stack"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/portal.js"></script>
+</body>
+</html>

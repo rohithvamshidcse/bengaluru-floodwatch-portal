@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In &amp; Registration — Bengaluru Flood Watch Portal</title>
+<link rel="stylesheet" href="/static/portal.css">
+<style>
+  body { overflow-y: auto; background: radial-gradient(circle at top right, #0e2a54, #061021 65%); }
+  .auth-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 940px;
+    background: #0c1d38;
+    border: 1px solid #1e3a66;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    overflow: hidden;
+  }
+  .auth-aside {
+    background: linear-gradient(160deg, #0a2448 0%, #07162e 100%);
+    border-right: 1px solid #1e3a66;
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .auth-main { padding: 26px 28px; }
+  .role-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .role-btn {
+    text-align: left;
+    padding: 10px;
+    border-radius: 9px;
+    background: #12284a;
+    border: 1px solid #244577;
+    color: #f1f5f9;
+    cursor: pointer;
+  }
+  .role-btn:hover { border-color: #14b8a6; background: #16335e; }
+  .role-btn strong { display: block; font-size: 12px; color: #5eead4; }
+  .role-btn span { font-size: 11px; color: #94a3b8; }
+  @media (max-width: 820px) {
+    .auth-card { grid-template-columns: 1fr; }
+    .auth-aside { border-right: none; border-bottom: 1px solid #1e3a66; }
+  }
+</style>
+</head>
+<body>
+<div class="auth-shell">
+  <div class="auth-card">
+    <aside class="auth-aside">
+      <div>
+        <div class="brand" style="margin-bottom:18px;">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Bengaluru Flood Watch</h1>
+            <div class="brand-sub">Citizen Alert &amp; EOC Portal</div>
+          </div>
+        </div>
+        <h2 style="font-size:18px; margin:0 0 10px; color:#fff;">Subscribe to Real-Time Flood &amp; Sound Alerts</h2>
+        <p style="font-size:12px; color:#cbd5e1; line-height:1.55; margin:0 0 14px;">
+          Sign up with your Mobile Number, Gmail, Name, Address, and Password to receive area-targeted flood alerts:
+        </p>
+        <ul style="font-size:12px; color:#94a3b8; padding-left:18px; line-height:1.7; margin:0;">
+          <li>Instant junction Sound Alerts &amp; Critical Sirens</li>
+          <li>City-wide Mass Cell Broadcast emergency warnings</li>
+          <li>Citizen area allocation &amp; live flood advisories</li>
+          <li>Role consoles for EOC, Ward Engineers &amp; Admins</li>
+        </ul>
+      </div>
+      <div style="margin-top:20px;">
+        <a href="/" class="btn" style="text-decoration:none; width:100%; justify-content:center;">&larr; Back to Live Portal</a>
+      </div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="row" style="margin-bottom:16px;">
+        <button id="btnTabPwdLogin" class="seg-btn active" onclick="showTab('pwdLogin')">Sign In (Mobile / Gmail)</button>
+        <button id="btnTabPwdReg" class="seg-btn" onclick="showTab('pwdRegister')">Create Account</button>
+        <button id="btnTabStaff" class="seg-btn" onclick="showTab('staff')">Quick Role Access</button>
+      </div>
+
+      <div id="authMsg" class="form-err"></div>
+
+      <!-- TAB 1: MOBILE / GMAIL + PASSWORD SIGN IN -->
+      <section id="pane-pwdLogin">
+        <form onsubmit="submitLogin(event)">
+          <div class="form-group">
+            <label>Mobile Number, Gmail, or Username</label>
+            <input type="text" id="loginIdentifier" placeholder="e.g. 9876543210 or aarav.sharma.blr@gmail.com" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter your password" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:4px;">Sign In to Portal</button>
+        </form>
+        <div style="margin-top:12px; font-size:11px; color:#94a3b8;">
+          Demo credentials: <code>9876543210</code> or <code>aarav.sharma.blr@gmail.com</code> · Password: <code>demo1234</code>
+        </div>
+      </section>
+
+      <!-- TAB 2: NEW SUBSCRIBER SIGN UP WITH MOBILE, GMAIL, NAME, ADDRESS & PASSWORD -->
+      <section id="pane-pwdRegister" style="display:none;">
+        <form onsubmit="submitRegister(event)">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="regName" placeholder="e.g. Karthik Reddy" required>
+            </div>
+            <div class="form-group">
+              <label>10-Digit Mobile Number</label>
+              <input type="text" id="regMobile" placeholder="e.g. 9845098765" maxlength="14" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Gmail / Email Address</label>
+            <input type="email" id="regEmail" placeholder="e.g. karthik.reddy@gmail.com" style="width:100%; background:#08152b; color:#f8fafc; border:1px solid #2b4878; border-radius:6px; padding:6px 8px; font:inherit; font-size:12px;" required>
+          </div>
+          <div class="form-group">
+            <label>Residential / Work Address</label>
+            <textarea id="regAddress" placeholder="House/Flat No, Street, Locality, Bengaluru PIN" style="min-height:48px;" required></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label>Home Alert Zone</label>
+              <select id="regHomeLoc">
+                {% for loc in locations %}
+                <option value="{{ loc.id }}" {% if loc.id == 'L07' %}selected{% endif %}>{{ loc.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Alert Threshold</label>
+              <select id="regMinLevel">
+                <option value="Medium">Medium, High &amp; Critical</option>
+                <option value="High" selected>High &amp; Critical</option>
+                <option value="Critical">Critical Only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Account Role</label>
+              <select id="regRole">
+                <option value="Citizen Subscriber" selected>Citizen Subscriber</option>
+                <option value="EOC Commander">EOC Commander</option>
+                <option value="Ward Maintenance Engineer">Ward Maintenance Engineer</option>
+                <option value="System Admin">System Admin</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="regPass" placeholder="Min 4 characters" required>
+            </div>
+            <div class="form-group">
+              <label>Confirm Password</label>
+              <input type="password" id="regPassConfirm" placeholder="Re-enter password" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Create Account &amp; Subscribe</button>
+        </form>
+      </section>
+
+      <!-- TAB 3: ROLE QUICK ACCESS -->
+      <section id="pane-staff" style="display:none;">
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">One-Click Demo Sign-In by Role (Password: <code>demo1234</code>):</div>
+        <div class="role-grid">
+          <button class="role-btn" onclick="demoSignIn('citizen_blr')">
+            <strong>Citizen Subscriber</strong>
+            <span>Aarav Sharma · 9876543210</span>
+            <span style="display:block; font-size:10px; color:#5eead4;">aarav.sharma.blr@gmail.com</span>
+          </button>
+          <button class="role-btn" onclick="demoSignIn('eoc_commander')">
+            <strong>EOC Commander</strong>
+            <span>Vikram Rao · 9845011223</span>
+            <span style="display:block; font-size:10px; color:#5eead4;">vikram.rao.eoc@gmail.com</span>
+          </button>
+          <button class="role-btn" onclick="demoSignIn('ward_engineer')">
+            <strong>Ward Maintenance Engineer</strong>
+            <span>Rohith Kumar · 9900112233</span>
+            <span style="display:block; font-size:10px; color:#5eead4;">rohith.kumar.bbmp@gmail.com</span>
+          </button>
+          <button class="role-btn" onclick="demoSignIn('sys_admin')">
+            <strong>System Admin</strong>
+            <span>Ananya Deshmukh · 9988776655</span>
+            <span style="display:block; font-size:10px; color:#5eead4;">ananya.deshmukh.ops@gmail.com</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+function showTab(name) {
+  authMsg.textContent = '';
+  btnTabPwdLogin.classList.toggle('active', name === 'pwdLogin');
+  btnTabPwdReg.classList.toggle('active', name === 'pwdRegister');
+  btnTabStaff.classList.toggle('active', name === 'staff');
+  document.getElementById('pane-pwdLogin').style.display = name === 'pwdLogin' ? 'block' : 'none';
+  document.getElementById('pane-pwdRegister').style.display = name === 'pwdRegister' ? 'block' : 'none';
+  document.getElementById('pane-staff').style.display = name === 'staff' ? 'block' : 'none';
+}
+
+async function submitLogin(e) {
+  e.preventDefault();
+  authMsg.textContent = '';
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: loginIdentifier.value, password: loginPassword.value }),
+  });
+  const d = await res.json();
+  if (!res.ok) { authMsg.textContent = d.error || 'Invalid credentials.'; return; }
+  window.location.href = '/';
+}
+
+async function submitRegister(e) {
+  e.preventDefault();
+  authMsg.textContent = '';
+  if (regPass.value !== regPassConfirm.value) {
+    authMsg.textContent = 'Passwords do not match.';
+    return;
+  }
+  const res = await fetch('/api/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      full_name: regName.value,
+      mobile: regMobile.value,
+      email: regEmail.value,
+      address: regAddress.value,
+      home_location_id: regHomeLoc.value,
+      min_alert_level: regMinLevel.value,
+      role: regRole.value,
+      password: regPass.value,
+    }),
+  });
+  const d = await res.json();
+  if (!res.ok) { authMsg.textContent = d.error || 'Registration failed.'; return; }
+  window.location.href = '/';
+}
+
+async function demoSignIn(username) {
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: username, password: 'demo1234' }),
+  });
+  if (res.ok) window.location.href = '/';
+}
+</script>
+</body>
+</html>

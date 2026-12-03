@@ -1,0 +1,95 @@
+{
+  "model_name": "Random Forest Classifier",
+  "ml_accuracy": 0.9184,
+  "formula_accuracy": 0.8258,
+  "improvement_pct": 9.26,
+  "classes": [
+    "Low",
+    "Medium",
+    "High",
+    "Critical"
+  ],
+  "classification_report": {
+    "Low": {
+      "precision": 0.9574540215272481,
+      "recall": 0.991486747410918,
+      "f1-score": 0.9741732419264433,
+      "support": 11394.0
+    },
+    "Medium": {
+      "precision": 0.7746883988494727,
+      "recall": 0.6093514328808446,
+      "f1-score": 0.6821443647108485,
+      "support": 1326.0
+    },
+    "High": {
+      "precision": 0.7765547605943863,
+      "recall": 0.7391304347826086,
+      "f1-score": 0.7573805689747719,
+      "support": 1909.0
+    },
+    "Critical": {
+      "precision": 0.8784489187173751,
+      "recall": 0.8592268417213713,
+      "f1-score": 0.8687315634218289,
+      "support": 1371.0
+    },
+    "accuracy": 0.918375,
+    "macro avg": {
+      "precision": 0.8467865249221206,
+      "recall": 0.7997988641989356,
+      "f1-score": 0.8206074347584731,
+      "support": 16000.0
+    },
+    "weighted avg": {
+      "precision": 0.9139540277307544,
+      "recall": 0.918375,
+      "f1-score": 0.9150702391087904,
+      "support": 16000.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      11297,
+      86,
+      11,
+      0
+    ],
+    [
+      306,
+      808,
+      212,
+      0
+    ],
+    [
+      186,
+      149,
+      1411,
+      163
+    ],
+    [
+      10,
+      0,
+      183,
+      1178
+    ]
+  ],
+  "feature_importances": {
+    "rain_now": 0.217,
+    "rain_sum3h": 0.2118,
+    "rain_prev1": 0.1568,
+    "rain_24h": 0.1302,
+    "trend": 0.0931,
+    "blockage": 0.0408,
+    "lead_h": 0.0326,
+    "rel_elev": 0.0255,
+    "hotspot": 0.0217,
+    "upslope": 0.0192,
+    "elevation": 0.0181,
+    "drain_capacity": 0.0158,
+    "imperviousness": 0.0124,
+    "near_lake": 0.0051
+  },
+  "train_samples": 64000,
+  "test_samples": 16000
+}
